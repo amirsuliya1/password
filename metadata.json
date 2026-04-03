@@ -1,0 +1,5 @@
+{
+  "name": "SecurePass Manager",
+  "description": "A high-security, beautiful password manager to store and generate strong passwords.",
+  "requestFramePermissions": []
+}

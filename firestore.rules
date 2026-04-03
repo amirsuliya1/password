@@ -1,0 +1,93 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    //
+    // Collection: users
+    // Document ID: {userId}
+    // Fields:
+    //   - email: string (required)
+    //   - displayName: string (optional)
+    //   - photoURL: string (optional)
+    //   - createdAt: timestamp (required)
+    //
+    // Collection: passwords
+    // Document ID: {passwordId}
+    // Fields:
+    //   - userId: string (required) - UID of the owner
+    //   - website: string (required) - Website name/URL
+    //   - username: string (required) - Account username
+    //   - password: string (required) - Encrypted password
+    //   - category: string (required) - Category (Social, Work, etc.)
+    //   - createdAt: timestamp (required)
+    //   - updatedAt: timestamp (required)
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isDocOwner() {
+      return isAuthenticated() && request.auth.uid == resource.data.userId;
+    }
+
+    function uidUnchanged() {
+      return !('userId' in request.resource.data) || request.resource.data.userId == request.auth.uid;
+    }
+
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    function isValidString(field, min, max) {
+      return request.resource.data[field] is string && 
+             request.resource.data[field].size() >= min && 
+             request.resource.data[field].size() <= max;
+    }
+
+    // ===============================================================
+    // Domain Validators
+    // ===============================================================
+    function isValidPassword(data) {
+      return data.keys().hasOnly(['userId', 'website', 'username', 'password', 'category', 'isFavorite', 'createdAt', 'updatedAt']) &&
+             data.userId == request.auth.uid &&
+             data.website is string && data.website.size() > 0 && data.website.size() < 100 &&
+             data.username is string && data.username.size() > 0 && data.username.size() < 100 &&
+             data.password is string && data.password.size() > 0 && data.password.size() < 2000 &&
+             data.category is string && data.category.size() > 0 && data.category.size() < 50 &&
+             (!('isFavorite' in data) || data.isFavorite is bool);
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasOnly(['email', 'displayName', 'photoURL', 'createdAt']) &&
+             data.email is string && data.email.size() > 0;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    match /users/{userId} {
+      allow read: if isOwner(userId);
+      allow create: if isOwner(userId) && isValidUser(request.resource.data);
+      allow update: if isOwner(userId) && isValidUser(request.resource.data);
+    }
+
+    match /passwords/{passwordId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && isValidPassword(request.resource.data);
+      allow update: if isAuthenticated() && isDocOwner() && isValidPassword(request.resource.data);
+      allow delete: if isAuthenticated() && isDocOwner();
+    }
+  }
+}

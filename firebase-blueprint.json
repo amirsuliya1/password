@@ -1,0 +1,42 @@
+{
+  "entities": {
+    "Password": {
+      "title": "Password",
+      "description": "A stored password entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "The UID of the owner." },
+        "website": { "type": "string", "description": "The website name or URL." },
+        "username": { "type": "string", "description": "The username for the account." },
+        "password": { "type": "string", "description": "The encrypted password string." },
+        "category": { "type": "string", "description": "The category (e.g., Social, Work, Finance)." },
+        "isFavorite": { "type": "boolean", "description": "Whether the password is a favorite." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "When the entry was created." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "When the entry was last updated." }
+      },
+      "required": ["userId", "website", "username", "password", "category"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and settings.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "photoURL": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email"]
+    }
+  },
+  "firestore": {
+    "/passwords/{passwordId}": {
+      "schema": "Password",
+      "description": "Collection of all stored passwords."
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "User profile information."
+    }
+  }
+}
